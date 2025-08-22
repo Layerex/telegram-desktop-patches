@@ -1,8 +1,8 @@
 diff --git a/Telegram/SourceFiles/data/data_story.cpp b/Telegram/SourceFiles/data/data_story.cpp
-index 9adcad0..9750d5a 100644
+index 1c92ecaf0d..a8f1466da3 100644
 --- a/Telegram/SourceFiles/data/data_story.cpp
 +++ b/Telegram/SourceFiles/data/data_story.cpp
-@@ -390,12 +390,11 @@ bool Story::out() const {
+@@ -404,12 +404,11 @@ bool Story::out() const {
  }
  
  bool Story::canDownloadIfPremium() const {
@@ -18,14 +18,16 @@ index 9adcad0..9750d5a 100644
  
  bool Story::canShare() const {
 diff --git a/Telegram/SourceFiles/history/history_inner_widget.cpp b/Telegram/SourceFiles/history/history_inner_widget.cpp
-index dcc9d77..0260ebb 100644
+index bdfe45ca02..366d62e18d 100644
 --- a/Telegram/SourceFiles/history/history_inner_widget.cpp
 +++ b/Telegram/SourceFiles/history/history_inner_widget.cpp
-@@ -652,14 +652,7 @@ void HistoryInner::setupSwipeReply() {
+@@ -644,16 +644,7 @@ void HistoryInner::setupSwipeReplyAndBack() {
  }
  
  bool HistoryInner::hasSelectRestriction() const {
--	if (!_sharingDisallowed.current()) {
+-	if (session().frozen()) {
+-		return true;
+-	} else if (!_sharingDisallowed.current()) {
 -		return false;
 -	} else if (const auto chat = _peer->asChat()) {
 -		return !chat->canDeleteMessages();
@@ -37,7 +39,7 @@ index dcc9d77..0260ebb 100644
  }
  
  void HistoryInner::messagesReceived(
-@@ -2988,12 +2981,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
+@@ -3169,12 +3160,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
  }
  
  bool HistoryInner::hasCopyRestriction(HistoryItem *item) const {
@@ -50,13 +52,13 @@ index dcc9d77..0260ebb 100644
 -	return hasCopyRestriction(item) || item->forbidsSaving();
 +	return false;
  }
-
+ 
  bool HistoryInner::showCopyRestriction(HistoryItem *item) {
 diff --git a/Telegram/SourceFiles/history/history_item.cpp b/Telegram/SourceFiles/history/history_item.cpp
-index ec57dee..4f586fc 100644
+index 5f5424254b..79e59d3042 100644
 --- a/Telegram/SourceFiles/history/history_item.cpp
 +++ b/Telegram/SourceFiles/history/history_item.cpp
-@@ -2268,11 +2268,6 @@ bool HistoryItem::forbidsForward() const {
+@@ -2587,11 +2587,6 @@ bool HistoryItem::forbidsForward() const {
  }
  
  bool HistoryItem::forbidsSaving() const {
@@ -69,10 +71,10 @@ index ec57dee..4f586fc 100644
  }
  
 diff --git a/Telegram/SourceFiles/history/view/history_view_list_widget.cpp b/Telegram/SourceFiles/history/view/history_view_list_widget.cpp
-index 2e2c087..223607c 100644
+index 6a46231354..301084ac22 100644
 --- a/Telegram/SourceFiles/history/view/history_view_list_widget.cpp
 +++ b/Telegram/SourceFiles/history/view/history_view_list_widget.cpp
-@@ -1545,13 +1545,11 @@ bool ListWidget::isEmpty() const {
+@@ -1586,13 +1586,11 @@ bool ListWidget::isEmpty() const {
  }
  
  bool ListWidget::hasCopyRestriction(HistoryItem *item) const {
@@ -88,9 +90,9 @@ index 2e2c087..223607c 100644
  }
  
  bool ListWidget::showCopyRestriction(HistoryItem *item) {
-@@ -1577,21 +1575,6 @@ bool ListWidget::showCopyMediaRestriction(not_null<HistoryItem*> item) {
+@@ -1618,21 +1616,6 @@ bool ListWidget::showCopyMediaRestriction(not_null<HistoryItem*> item) {
  }
-
+ 
  bool ListWidget::hasCopyRestrictionForSelected() const {
 -	if (hasCopyRestriction()) {
 -		return true;
@@ -109,22 +111,23 @@ index 2e2c087..223607c 100644
 -	}
  	return false;
  }
-
-@@ -1610,8 +1593,7 @@ bool ListWidget::showCopyRestrictionForSelected() {
+ 
+@@ -1651,9 +1634,7 @@ bool ListWidget::showCopyRestrictionForSelected() {
  }
  
  bool ListWidget::hasSelectRestriction() const {
--	return _delegate->listSelectRestrictionType()
--		!= CopyRestrictionType::None;
+-	return session().frozen()
+-		|| (_delegate->listSelectRestrictionType()
+-			!= CopyRestrictionType::None);
 +	return false;
  }
  
  Element *ListWidget::lookupItemByY(int y) const {
 diff --git a/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp b/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp
-index 3912e53..7af4419 100644
+index 9ff972022d..039a72d0ac 100644
 --- a/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp
 +++ b/Telegram/SourceFiles/history/view/history_view_top_bar_widget.cpp
-@@ -1228,15 +1228,14 @@ void TopBarWidget::updateMembersShowArea() {
+@@ -1278,15 +1278,14 @@ void TopBarWidget::updateMembersShowArea() {
  }
  
  bool TopBarWidget::showSelectedState() const {
@@ -143,14 +146,16 @@ index 3912e53..7af4419 100644
  		&& _canDelete == canDelete
  		&& _canForward == canForward
 diff --git a/Telegram/SourceFiles/info/media/info_media_provider.cpp b/Telegram/SourceFiles/info/media/info_media_provider.cpp
-index 2fc6973..2e830b7 100644
+index 14553f7958..944213c76d 100644
 --- a/Telegram/SourceFiles/info/media/info_media_provider.cpp
 +++ b/Telegram/SourceFiles/info/media/info_media_provider.cpp
-@@ -88,14 +88,7 @@ Type Provider::type() {
+@@ -77,16 +77,7 @@ Type Provider::type() {
  }
  
  bool Provider::hasSelectRestriction() {
--	if (_peer->allowsForwarding()) {
+-	if (_peer->session().frozen()) {
+-		return true;
+-	} else if (_peer->allowsForwarding()) {
 -		return false;
 -	} else if (const auto chat = _peer->asChat()) {
 -		return !chat->canDeleteMessages();
@@ -163,10 +168,10 @@ index 2fc6973..2e830b7 100644
  
  rpl::producer<bool> Provider::hasSelectRestrictionChanges() {
 diff --git a/Telegram/SourceFiles/media/view/media_view_overlay_widget.cpp b/Telegram/SourceFiles/media/view/media_view_overlay_widget.cpp
-index 9362819..4b3944f 100644
+index 5ff6a060a3..cb40b0eaaa 100644
 --- a/Telegram/SourceFiles/media/view/media_view_overlay_widget.cpp
 +++ b/Telegram/SourceFiles/media/view/media_view_overlay_widget.cpp
-@@ -1083,13 +1083,7 @@ QSize OverlayWidget::flipSizeByRotation(QSize size) const {
+@@ -1107,13 +1107,7 @@ QSize OverlayWidget::flipSizeByRotation(QSize size) const {
  }
  
  bool OverlayWidget::hasCopyMediaRestriction(bool skipPremiumCheck) const {
@@ -179,5 +184,5 @@ index 9362819..4b3944f 100644
 -		|| (_message && _message->forbidsSaving());
 +	return false;
  }
-
+ 
  bool OverlayWidget::showCopyMediaRestriction(bool skipPRemiumCheck) {
