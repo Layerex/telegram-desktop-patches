@@ -1,8 +1,8 @@
 diff --git a/Telegram/SourceFiles/data/components/sponsored_messages.cpp b/Telegram/SourceFiles/data/components/sponsored_messages.cpp
-index 5ae9d8b..73f4244 100644
+index 40c00c4..5a6582f 100644
 --- a/Telegram/SourceFiles/data/components/sponsored_messages.cpp
 +++ b/Telegram/SourceFiles/data/components/sponsored_messages.cpp
-@@ -210,20 +210,10 @@ void SponsoredMessages::inject(
+@@ -239,11 +239,6 @@ void SponsoredMessages::inject(
  }
  
  bool SponsoredMessages::canHaveFor(not_null<History*> history) const {
@@ -12,6 +12,9 @@ index 5ae9d8b..73f4244 100644
 -		return user->isBot();
 -	}
  	return false;
+ }
+ 
+@@ -253,11 +248,6 @@ bool SponsoredMessages::canHaveFor(not_null<HistoryItem*> item) const {
  }
  
  bool SponsoredMessages::isTopBarFor(not_null<History*> history) const {

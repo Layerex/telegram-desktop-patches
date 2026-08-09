@@ -1,20 +1,20 @@
 diff --git a/Telegram/SourceFiles/data/data_stories.cpp b/Telegram/SourceFiles/data/data_stories.cpp
-index 0d9671f..f77cf4e 100644
+index 232f352..86c9056 100644
 --- a/Telegram/SourceFiles/data/data_stories.cpp
 +++ b/Telegram/SourceFiles/data/data_stories.cpp
 @@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
  */
  #include "data/data_stories.h"
-
+ 
 +#include "api/api_report.h"
 +#include "base/options.h"
  #include "base/unixtime.h"
  #include "apiwrap.h"
  #include "core/application.h"
-@@ -47,6 +49,13 @@ constexpr auto kPollingViewsPerPage = Story::kRecentViewersMax;
-
+@@ -49,6 +51,13 @@ constexpr auto kPollingViewsPerPage = Story::kRecentViewersMax;
+ 
  using UpdateFlag = StoryUpdate::Flag;
-
+ 
 +base::options::toggle DisableStories({
 +	.id = kOptionDisableStories,
 +	.name = "Disable stories",
@@ -23,21 +23,21 @@ index 0d9671f..f77cf4e 100644
 +});
 +
  [[nodiscard]] std::optional<StoryMedia> ParseMedia(
- 		not_null<Session*> owner,
- 		const MTPMessageMedia &media) {
-@@ -92,6 +101,8 @@ std::vector<StoryId> RespectingPinned(const StoriesIds &ids) {
+ 		not_null<PeerData*> peer,
+ 		const MTPMessageMedia &media,
+@@ -159,6 +168,8 @@ std::vector<StoryId> RespectingPinned(const StoriesIds &ids) {
  	return result;
  }
-
+ 
 +const char kOptionDisableStories[] = "disable-stories";
 +
  StoriesSourceInfo StoriesSource::info() const {
  	return {
  		.id = peer->id,
-@@ -364,6 +375,10 @@ void Stories::clearArchive(not_null<PeerData*> peer) {
- }
-
- void Stories::parseAndApply(const MTPPeerStories &stories) {
+@@ -433,6 +444,10 @@ void Stories::clearArchive(not_null<PeerData*> peer) {
+ void Stories::parseAndApply(
+ 		const MTPPeerStories &stories,
+ 		ParseSource source) {
 +	if (DisableStories.value()) {
 +		return;
 +	}
@@ -45,9 +45,9 @@ index 0d9671f..f77cf4e 100644
  	const auto &data = stories.data();
  	const auto peerId = peerFromMTP(data.vpeer());
  	const auto already = _readTill.find(peerId);
-@@ -595,6 +610,10 @@ void Stories::savedStateChanged(not_null<Story*> story) {
+@@ -718,6 +733,10 @@ void Stories::savedStateChanged(not_null<Story*> story) {
  }
-
+ 
  void Stories::loadMore(StorySourcesList list) {
 +	if (DisableStories.value()) {
 +		return;
@@ -57,35 +57,35 @@ index 0d9671f..f77cf4e 100644
  	if (_loadMoreRequestId[index] || _sourcesLoaded[index]) {
  		return;
 diff --git a/Telegram/SourceFiles/data/data_stories.h b/Telegram/SourceFiles/data/data_stories.h
-index 4e6b0ce..b71076f 100644
+index b944a76..7338434 100644
 --- a/Telegram/SourceFiles/data/data_stories.h
 +++ b/Telegram/SourceFiles/data/data_stories.h
-@@ -30,6 +30,8 @@ struct StoryIdDates;
- class Story;
+@@ -38,6 +38,8 @@ class Story;
+ struct StoryAlbum;
  class StoryPreload;
-
+ 
 +extern const char kOptionDisableStories[];
 +
  struct StoriesIds {
- 	base::flat_set<StoryId, std::greater<>> list;
+ 	std::vector<StoryId> list; // flat_set<int, greater> for saved/archive.
  	std::vector<StoryId> pinnedToTop;
 diff --git a/Telegram/SourceFiles/settings/settings_experimental.cpp b/Telegram/SourceFiles/settings/settings_experimental.cpp
-index 983497e..db40ead 100644
+index 809793c..aaf1f86 100644
 --- a/Telegram/SourceFiles/settings/settings_experimental.cpp
 +++ b/Telegram/SourceFiles/settings/settings_experimental.cpp
-@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
- #include "core/application.h"
+@@ -31,6 +31,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
  #include "core/launcher.h"
+ #include "core/sandbox.h"
  #include "chat_helpers/tabbed_panel.h"
 +#include "data/data_stories.h"
+ #include "dialogs/dialogs_entry.h"
  #include "dialogs/dialogs_widget.h"
- #include "info/profile/info_profile_actions.h"
- #include "lang/lang_keys.h"
-@@ -140,6 +141,7 @@ void SetupExperimental(
- 				: rpl::producer<>()));
+ #include "dialogs/ui/dialogs_layout.h"
+@@ -279,6 +280,7 @@ void SetupExperimental(
  	};
-
-+	addToggle(Data::kOptionDisableStories);
+ 
  	addToggle(ChatHelpers::kOptionTabbedPanelShowOnClick);
++	addToggle(Data::kOptionDisableStories);
  	addToggle(Dialogs::kOptionForumHideChatsList);
- 	addToggle(Core::kOptionFractionalScalingEnabled);
+ 	addToggle(Dialogs::kOptionDialogsUnreadOnTop);
+ 	addToggle(Dialogs::Ui::kOptionDialogsMuteIcon);
